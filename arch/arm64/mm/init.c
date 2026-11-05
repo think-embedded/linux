@@ -140,6 +140,10 @@ static void __init reserve_crashkernel(void)
 	/* crashkernel=X[@offset] */
 	ret = parse_crashkernel(cmdline, memblock_phys_mem_size(),
 				&crash_size, &crash_base);
+	pr_info("[kdump-dbg] reserve_crashkernel: parse ret=%d size=0x%llx base=0x%llx phys_mem=0x%llx low_max(dma_limit)=0x%llx\n",
+		ret, crash_size, crash_base,
+		(unsigned long long)memblock_phys_mem_size(),
+		(unsigned long long)CRASH_ADDR_LOW_MAX);
 	if (ret == -ENOENT) {
 		ret = parse_crashkernel_high(cmdline, 0, &crash_size, &crash_base);
 		if (ret || !crash_size)
@@ -172,6 +176,8 @@ static void __init reserve_crashkernel(void)
 retry:
 	crash_base = memblock_phys_alloc_range(crash_size, CRASH_ALIGN,
 					       crash_base, crash_max);
+	pr_info("[kdump-dbg] reserve_crashkernel: memblock_phys_alloc_range(size=0x%llx align=0x%lx max=0x%llx) -> 0x%llx\n",
+		crash_size, (unsigned long)CRASH_ALIGN, crash_max, crash_base);
 	if (!crash_base) {
 		/*
 		 * If the first attempt was for low memory, fall back to
@@ -209,6 +215,9 @@ retry:
 	crashk_res.start = crash_base;
 	crashk_res.end = crash_base + crash_size - 1;
 	insert_resource(&iomem_resource, &crashk_res);
+	pr_info("[kdump-dbg] reserve_crashkernel: crashk_res=[%pa-%pa] crashk_low_res=[%pa-%pa] (memblock.reserved, not freed to buddy)\n",
+		&crashk_res.start, &crashk_res.end,
+		&crashk_low_res.start, &crashk_low_res.end);
 }
 
 /*

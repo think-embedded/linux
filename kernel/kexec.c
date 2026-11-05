@@ -122,6 +122,13 @@ static int do_kexec_load(unsigned long entry, unsigned long nr_segments,
 		kimage_free(xchg(&kexec_crash_image, NULL));
 	}
 
+	pr_info("[kdump-dbg] do_kexec_load: flags=0x%lx (ON_CRASH=%d) entry=0x%lx nr_segments=%lu\n",
+		flags, !!(flags & KEXEC_ON_CRASH), entry, nr_segments);
+	for (i = 0; i < nr_segments; i++)
+		pr_info("[kdump-dbg]   seg[%lu]: user buf=%px bufsz=0x%zx -> phys mem=0x%lx memsz=0x%zx\n",
+			i, segments[i].buf, segments[i].bufsz,
+			segments[i].mem, segments[i].memsz);
+
 	ret = kimage_alloc_init(&image, entry, nr_segments, segments, flags);
 	if (ret)
 		goto out_unlock;

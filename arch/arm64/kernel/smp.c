@@ -842,6 +842,8 @@ static atomic_t waiting_for_crash_ipi = ATOMIC_INIT(0);
 static void ipi_cpu_crash_stop(unsigned int cpu, struct pt_regs *regs)
 {
 #ifdef CONFIG_KEXEC_CORE
+	pr_info("[kdump-dbg] ipi_cpu_crash_stop: cpu=%u pc=0x%llx saving regs to crash_notes then park\n",
+		cpu, regs ? regs->pc : 0);
 	crash_save_cpu(regs, cpu);
 
 	atomic_dec(&waiting_for_crash_ipi);

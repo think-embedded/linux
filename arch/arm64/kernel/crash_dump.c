@@ -17,8 +17,14 @@ ssize_t copy_oldmem_page(struct iov_iter *iter, unsigned long pfn,
 {
 	void *vaddr;
 
+	static unsigned long nr_calls;
+
 	if (!csize)
 		return 0;
+
+	if (nr_calls++ < 4 || !(pfn & 0x3fff))
+		pr_info("[kdump-dbg] copy_oldmem_page: #%lu old pfn=0x%lx pa=0x%llx csize=%zu off=%lu (memremap WB)\n",
+			nr_calls, pfn, (unsigned long long)__pfn_to_phys(pfn), csize, offset);
 
 	vaddr = memremap(__pfn_to_phys(pfn), PAGE_SIZE, MEMREMAP_WB);
 	if (!vaddr)

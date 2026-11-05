@@ -962,6 +962,9 @@ void __noclone __crash_kexec(struct pt_regs *regs)
 	 * sufficient.  But since I reuse the memory...
 	 */
 	if (kexec_trylock()) {
+		pr_info("[kdump-dbg] __crash_kexec: cpu=%d pid=%d comm=%s kexec_crash_image=%px\n",
+			raw_smp_processor_id(), current->pid, current->comm,
+			kexec_crash_image);
 		if (kexec_crash_image) {
 			struct pt_regs fixed_regs;
 
@@ -1083,6 +1086,10 @@ void crash_save_cpu(struct pt_regs *regs, int cpu)
 	memset(&prstatus, 0, sizeof(prstatus));
 	prstatus.common.pr_pid = current->pid;
 	elf_core_copy_regs(&prstatus.pr_reg, regs);
+	pr_info("[kdump-dbg] crash_save_cpu: cpu=%d pid=%d note=%px pa=0x%llx NT_PRSTATUS size=%zu\n",
+		cpu, current->pid, per_cpu_ptr(crash_notes, cpu),
+		(unsigned long long)per_cpu_ptr_to_phys(per_cpu_ptr(crash_notes, cpu)),
+		sizeof(prstatus));
 	buf = append_elf_note(buf, KEXEC_CORE_NOTE_NAME, NT_PRSTATUS,
 			      &prstatus, sizeof(prstatus));
 	final_note(buf);

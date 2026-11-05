@@ -366,6 +366,8 @@ void crash_save_vmcoreinfo(void)
 
 	vmcoreinfo_append_str("CRASHTIME=%lld\n", ktime_get_real_seconds());
 	update_vmcoreinfo_note();
+	pr_info("[kdump-dbg] crash_save_vmcoreinfo: note pa=0x%llx data_size=%zu\n",
+		(unsigned long long)paddr_vmcoreinfo_note(), vmcoreinfo_size);
 }
 
 void vmcoreinfo_append_str(const char *fmt, ...)

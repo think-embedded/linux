@@ -955,7 +955,7 @@ static void __init early_init_dt_check_for_elfcorehdr(unsigned long node)
 	elfcorehdr_addr = dt_mem_next_cell(dt_root_addr_cells, &prop);
 	elfcorehdr_size = dt_mem_next_cell(dt_root_size_cells, &prop);
 
-	pr_debug("elfcorehdr_start=0x%llx elfcorehdr_size=0x%llx\n",
+	pr_info("[kdump-dbg] fdt chosen linux,elfcorehdr: start=0x%llx size=0x%llx\n",
 		 elfcorehdr_addr, elfcorehdr_size);
 }
 
@@ -995,7 +995,7 @@ void __init early_init_dt_check_for_usable_mem_range(void)
 		rgn[i].base = dt_mem_next_cell(dt_root_addr_cells, &prop);
 		rgn[i].size = dt_mem_next_cell(dt_root_size_cells, &prop);
 
-		pr_debug("cap_mem_regions[%d]: base=%pa, size=%pa\n",
+		pr_info("[kdump-dbg] fdt chosen linux,usable-memory-range[%d]: base=%pa size=%pa\n",
 			 i, &rgn[i].base, &rgn[i].size);
 	}
 

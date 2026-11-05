@@ -33,18 +33,23 @@ static void _kexec_image_info(const char *func, int line,
 {
 	unsigned long i;
 
-	pr_debug("%s:%d:\n", func, line);
-	pr_debug("  kexec kimage info:\n");
-	pr_debug("    type:        %d\n", kimage->type);
-	pr_debug("    start:       %lx\n", kimage->start);
-	pr_debug("    head:        %lx\n", kimage->head);
-	pr_debug("    nr_segments: %lu\n", kimage->nr_segments);
-	pr_debug("    dtb_mem: %pa\n", &kimage->arch.dtb_mem);
-	pr_debug("    kern_reloc: %pa\n", &kimage->arch.kern_reloc);
-	pr_debug("    el2_vectors: %pa\n", &kimage->arch.el2_vectors);
+	pr_info("[kdump-dbg] %s:%d:\n", func, line);
+	pr_info("[kdump-dbg]   kexec kimage info:\n");
+	pr_info("[kdump-dbg]     type:        %d\n", kimage->type);
+	pr_info("[kdump-dbg]     start:       %lx\n", kimage->start);
+	pr_info("[kdump-dbg]     head:        %lx\n", kimage->head);
+	pr_info("[kdump-dbg]     nr_segments: %lu\n", kimage->nr_segments);
+	pr_info("[kdump-dbg]     dtb_mem: %pa\n", &kimage->arch.dtb_mem);
+	pr_info("[kdump-dbg]     kern_reloc: %pa\n", &kimage->arch.kern_reloc);
+	pr_info("[kdump-dbg]     el2_vectors: %pa\n", &kimage->arch.el2_vectors);
+	pr_info("[kdump-dbg]     ttbr0: %pa ttbr1: %pa t0sz: %lu phys_offset: 0x%lx\n",
+		&kimage->arch.ttbr0, &kimage->arch.ttbr1,
+		(unsigned long)kimage->arch.t0sz, (unsigned long)kimage->arch.phys_offset);
+	pr_info("[kdump-dbg]     control_code_page: pa=0x%llx\n",
+		(unsigned long long)page_to_phys(kimage->control_code_page));
 
 	for (i = 0; i < kimage->nr_segments; i++) {
-		pr_debug("      segment[%lu]: %016lx - %016lx, 0x%lx bytes, %lu pages\n",
+		pr_info("[kdump-dbg]       segment[%lu]: %016lx - %016lx, 0x%lx bytes, %lu pages\n",
 			i,
 			kimage->segment[i].mem,
 			kimage->segment[i].mem + kimage->segment[i].memsz,
@@ -187,6 +192,10 @@ void machine_kexec(struct kimage *kimage)
 	WARN(in_kexec_crash && (stuck_cpus || smp_crash_stop_failed()),
 		"Some CPUs may be stale, kdump will be unreliable.\n");
 
+	pr_info("[kdump-dbg] machine_kexec: crash=%d cpu=%d start=0x%lx dtb_mem=%pa head=0x%lx (IND_DONE=%d) kern_reloc=%pa\n",
+		in_kexec_crash, smp_processor_id(), kimage->start,
+		&kimage->arch.dtb_mem, kimage->head,
+		!!(kimage->head & IND_DONE), &kimage->arch.kern_reloc);
 	pr_info("Bye!\n");
 
 	local_daif_mask();
@@ -258,6 +267,10 @@ void machine_crash_shutdown(struct pt_regs *regs)
 {
 	local_irq_disable();
 
+	pr_info("[kdump-dbg] machine_crash_shutdown: cpu=%d pid=%d comm=%s pc=0x%llx sp=0x%llx online=%u\n",
+		smp_processor_id(), current->pid, current->comm,
+		regs->pc, regs->sp, num_online_cpus());
+
 	/* shutdown non-crashing cpus */
 	crash_smp_send_stop();
 
@@ -272,10 +285,14 @@ void arch_kexec_protect_crashkres(void)
 {
 	int i;
 
-	for (i = 0; i < kexec_crash_image->nr_segments; i++)
+	for (i = 0; i < kexec_crash_image->nr_segments; i++) {
+		pr_info("[kdump-dbg] protect_crashkres: segment[%d] pa=0x%lx pages=%lu -> linear map invalid\n",
+			i, kexec_crash_image->segment[i].mem,
+			kexec_crash_image->segment[i].memsz >> PAGE_SHIFT);
 		set_memory_valid(
 			__phys_to_virt(kexec_crash_image->segment[i].mem),
 			kexec_crash_image->segment[i].memsz >> PAGE_SHIFT, 0);
+	}
 }
 
 void arch_kexec_unprotect_crashkres(void)

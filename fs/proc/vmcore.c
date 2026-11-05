@@ -1559,6 +1559,8 @@ static int __init vmcore_init(void)
 	rc = elfcorehdr_alloc(&elfcorehdr_addr, &elfcorehdr_size);
 	if (rc)
 		return rc;
+	pr_info("[kdump-dbg] vmcore_init: elfcorehdr_addr=0x%llx size=0x%llx usable=%d\n",
+		elfcorehdr_addr, elfcorehdr_size, is_vmcore_usable());
 	/*
 	 * If elfcorehdr= has been passed in cmdline or created in 2nd kernel,
 	 * then capture the dump.
@@ -1573,6 +1575,17 @@ static int __init vmcore_init(void)
 	}
 	elfcorehdr_free(elfcorehdr_addr);
 	elfcorehdr_addr = ELFCORE_ADDR_ERR;
+
+	{
+		struct vmcore *m;
+		int n = 0;
+
+		pr_info("[kdump-dbg] vmcore_init: elf hdr buf=%zu notes=%zu total vmcore_size=%lld\n",
+			elfcorebuf_sz, elfnotes_sz, (long long)vmcore_size);
+		list_for_each_entry(m, &vmcore_list, list)
+			pr_info("[kdump-dbg]   vmcore_list[%d]: old paddr=0x%llx size=0x%llx -> file offset=0x%llx\n",
+				n++, m->paddr, m->size, (long long)m->offset);
+	}
 
 	proc_vmcore = proc_create("vmcore", S_IRUSR, NULL, &vmcore_proc_ops);
 	if (proc_vmcore)
