@@ -45,6 +45,7 @@
 #include <linux/interrupt.h>
 #include <linux/ioprio.h>
 #include <linux/kallsyms.h>
+#include <linux/kernel.h>
 #include <linux/kcov.h>
 #include <linux/kprobes.h>
 #include <linux/llist_api.h>
@@ -146,6 +147,15 @@ __read_mostly int sysctl_resched_latency_warn_once = 1;
 const_debug unsigned int sysctl_sched_nr_migrate = SCHED_NR_MIGRATE_BREAK;
 
 __read_mostly int scheduler_running;
+
+/* Lab-only marker, kept off unless sched_study_trace=1 is supplied at boot. */
+static bool sched_study_trace __read_mostly;
+
+static int __init setup_sched_study_trace(char *str)
+{
+	return kstrtobool(str, &sched_study_trace) == 0;
+}
+__setup("sched_study_trace=", setup_sched_study_trace);
 
 #ifdef CONFIG_SCHED_CORE
 
@@ -5573,6 +5583,11 @@ void scheduler_tick(void)
 	sched_core_tick(rq);
 
 	rq_unlock(rq, &rf);
+
+	if (unlikely(sched_study_trace && cpu == 0))
+		trace_printk("sched-study: tick cpu=%d curr=%s/%d nr_running=%u need_resched=%d\n",
+			     cpu, curr->comm, curr->pid, rq->nr_running,
+			     need_resched());
 
 	if (sched_feat(LATENCY_WARN) && resched_latency)
 		resched_latency_warn(cpu, resched_latency);
