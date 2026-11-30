@@ -1050,8 +1050,6 @@ void __init paging_init(void)
 	map_mem(pgdp);
 	arm64_boot_debug_dump_pgd("swapper_pg_dir after map_mem",
 				      swapper_pg_dir, swapper_phys, 12);
-	arm64_boot_debug_dump_pgd_entry_walk("swapper_pg_dir linear map detail after map_mem",
-					     swapper_pg_dir, swapper_phys, 184);
 
 	pgd_clear_fixmap();
 
